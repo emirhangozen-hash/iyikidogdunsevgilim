@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İyi ki Doğdun!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- GENEL AYARLAR --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Montserrat', sans-serif; overflow: hidden; background-color: #111;
+            transition: background-color 2s ease; height: 100vh; display: flex;
+            justify-content: center; align-items: center; flex-direction: column; color: white;
+        }
+
+        /* --- GÜVENLİK & YAPBOZ EKRANLARI --- */
+        .uyari-yazisi { font-family: 'Montserrat', cursive; font-size: 1.3rem; color: #ffffff; margin-bottom: 15px; text-align: center; }
+        #auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #111; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; transition: opacity 1s ease; padding: 20px; }
+        #auth-screen h2 { font-family: 'Dancing Script', cursive; font-size: 2rem; margin-bottom: 20px; color: #ff4d6d; text-align: center; }
+        #auth-input { background: transparent; border: none; border-bottom: 2px solid #fff; color: #fff; padding: 10px; font-size: 1.2rem; text-align: center; outline: none; width: 250px; margin-bottom: 20px; }
+        #auth-btn { background: #ff4d6d; color: white; border: none; padding: 10px 30px; border-radius: 20px; cursor: pointer; font-weight: 600; }
+        #error-msg { color: #ff4d6d; font-size: 0.8rem; margin-top: 10px; opacity: 0; transition: opacity 0.3s; }
+        #puzzle-screen { display: none; flex-direction: column; align-items: center; z-index: 50; opacity: 0; transition: opacity 1.5s ease; }
+        #puzzle-board { position: relative; width: 314px; height: 314px; background-color: #333; border: 4px solid #fff; border-radius: 10px; box-shadow: 0 0 30px rgba(255, 255, 255, 0.2); }
+        .puzzle-piece { position: absolute; width: 100px; height: 100px; background-image: url('https://i.hizliresim.com/i1r12j7.jpg'); background-size: 300px 300px; cursor: pointer; border-radius: 4px; transition: top 0.3s ease-in-out, left 0.3s ease-in-out, box-shadow 0.2s; }
+        .puzzle-piece.selected { filter: brightness(1.2); transform: scale(0.92); box-shadow: 0 0 20px 8px #ff4d6d; border: 2px solid #ff4d6d; z-index: 20; }
+
+        /* --- KUTLAMA EKRANI --- */
+        #main-content { position: absolute; opacity: 0; visibility: hidden; text-align: center; z-index: 10; transition: opacity 1s ease; background: rgba(255, 255, 255, 0.85); padding: 30px 40px; border-radius: 20px; width: 450px; max-width: 90%; backdrop-filter: blur(5px); }
+        body.party-mode { background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); }
+        .profile-pic { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; margin-bottom: 15px; }
+        h1 { font-family: 'Dancing Script', cursive; color: #d81b60; font-size: 3rem; }
+        p.message { color: #555; font-size: 1rem; line-height: 1.4; }
+        p.signature { font-family: 'Dancing Script', cursive; color: #d81b60; font-size: 1.6rem; margin-top: 10px; }
+        #cake-trigger-btn { background: #ff4d6d; color: white; border: none; padding: 12px 25px; border-radius: 25px; cursor: pointer; font-weight: 600; margin-top: 20px; box-shadow: 0 4px 15px rgba(255, 77, 109, 0.3); transition: transform 0.2s; }
+        #cake-trigger-btn:active { transform: scale(0.95); }
+
+        /* --- YENİ 3 BOYUTLU GERÇEKÇİ PASTA SAHNESİ --- */
+        #cake-scene {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #2a2a2a 0%, #000 100%);
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 200; opacity: 0; transition: opacity 1s ease;
+        }
+
+        .cake-3d {
+            position: relative;
+            width: 280px;
+            height: 130px;
+            background: linear-gradient(to right, #3d1c04, #662c0a, #3d1c04); /* Çikolata dokusu */
+            border-radius: 140px / 45px; /* 3D silindir alt kısmı */
+            box-shadow: inset 0 -15px 25px rgba(0,0,0,0.6), 0 20px 20px rgba(0,0,0,0.4);
+            margin-top: 120px;
+        }
+        
+        /* Pastanın Üst Yüzeyi (Beyaz Krema) */
+        .cake-3d::before {
+            content: ''; position: absolute; top: -45px; left: 0;
+            width: 280px; height: 90px;
+            background: radial-gradient(ellipse at center, #ffffff 0%, #f1f2f6 70%, #dcdcdc 100%);
+            border-radius: 50%;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Gümüş Tabak */
+        .plate {
+            position: absolute; bottom: -35px; left: -35px;
+            width: 350px; height: 110px;
+            background: radial-gradient(ellipse at center, #ececec 0%, #a3a3a3 100%);
+            border-radius: 50%;
+            box-shadow: 0 25px 30px rgba(0,0,0,0.7), inset 0 5px 10px rgba(255,255,255,0.6);
+            z-index: -1;
+        }
+
+        /* Akan Kremalar (Drips) */
+        .drips { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        .drip {
+            position: absolute; top: -5px; background: #f1f2f6; width: 22px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 5px 8px rgba(0,0,0,0.3), inset 0 -2px 5px rgba(0,0,0,0.05);
+        }
+        .d1 { left: 8%; height: 45px; } .d2 { left: 24%; height: 80px; }
+        .d3 { left: 42%; height: 50px; } .d4 { left: 58%; height: 95px; }
+        .d5 { left: 75%; height: 65px; } .d6 { left: 88%; height: 35px; }
+
+        /* Mumlar ve Düzenleri */
+        .candles-container {
+            position: absolute; top: -85px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 20px; z-index: 10; align-items: flex-end; /* Mumları alt hizadan sabitle */
+        }
+        
+        .candle-real {
+            width: 14px; background: linear-gradient(to right, #ff9a9e, #fecfef, #ff9a9e);
+            border-radius: 7px; position: relative;
+            box-shadow: inset 0 -5px 10px rgba(0,0,0,0.1), 0 8px 8px rgba(0,0,0,0.4);
+        }
+        /* Mum boyları kavisli şekilde ayarlantı (ortadaki en uzun) */
+        .candle-real:nth-child(1) { height: 50px; margin-bottom: 8px; }
+        .candle-real:nth-child(2) { height: 65px; margin-bottom: 2px; }
+        .candle-real:nth-child(3) { height: 75px; margin-bottom: -5px; }
+        .candle-real:nth-child(4) { height: 65px; margin-bottom: 2px; }
+        .candle-real:nth-child(5) { height: 50px; margin-bottom: 8px; }
+
+        /* Mum Fitili */
+        .candle-real::after { content: ''; position: absolute; top: -6px; left: 6px; width: 2px; height: 6px; background: #333; }
+        /* Mumun Pastaya Değdiği Yerdeki Gölge */
+        .candle-real::before { content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); width: 18px; height: 8px; background: rgba(0,0,0,0.2); border-radius: 50%; z-index: -1; }
+
+        /* İnteraktif Alev (Rüzgar Tepkili) */
+        .flame-real {
+            width: 18px; height: 30px;
+            background: radial-gradient(ellipse at bottom, #fff 0%, #ffc312 30%, #ea2027 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: absolute; top: -36px; left: -2px;
+            box-shadow: 0 0 20px #ffc312, 0 0 40px #f79f1f;
+            transform-origin: center bottom;
+            transform: skewX(calc(var(--wind-force, 0) * 1deg)) scaleY(calc(1 - var(--wind-force, 0) * 0.005));
+            transition: transform 0.05s ease-out; 
+            animation: flicker-real 0.15s infinite alternate;
+            cursor: pointer;
+        }
+
+        @keyframes flicker-real { 0% { opacity: 0.85; } 100% { opacity: 1; box-shadow: 0 0 25px #ffc312, 0 0 50px #f79f1f; } }
+
+        /* Sönme Duman Animasyonu */
+        .flame-real.blown-out { animation: smokeOut 0.8s forwards; background: #555; box-shadow: none; }
+        @keyframes smokeOut { 0% { transform: scale(1) translateY(0); opacity: 0.8; } 100% { transform: scale(0.2) translateY(-30px) translateX(15px); opacity: 0; filter: blur(5px); } }
+
+        #cake-instructions { color: #fff; font-size: 1.1rem; margin-top: 50px; text-align: center; font-weight: 300; }
+        #success-message { display: none; color: #ff4d6d; font-family: 'Dancing Script', cursive; font-size: 2.5rem; margin-top: 30px; animation: popIn 1s forwards; }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        #effects-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: hidden; }
+        .shape { position: absolute; }
+    </style>
+</head>
+<body>
+
+    <audio id="party-sound" src="ses.mp3" preload="auto"></audio>
+
+    <div id="auth-screen">
+        <p class="uyari-yazisi">Önce güvenlik sorusunu tamamlaman gerekiyor ☝️<br><br></p>
+        <h2>Emirhan Gözen'in en sevdiği kişi kimdir?</h2>
+        <input type="text" id="auth-input" placeholder="Cevabın...">
+        <button id="auth-btn">Devam Et</button>
+        <p id="error-msg">Hmm, bu doğru değil sanki...</p>
+    </div>
+
+    <div id="puzzle-screen">
+        <h2>Puzzlemizi tamamla!</h2>
+        <p style="color: #aaa; font-size: 0.8rem; margin-bottom: 10px;">İki parçaya sırayla dokunarak yerlerini değiştir.</p>
+        <div id="puzzle-board"></div>
+    </div>
+
+    <div id="effects-container"></div>
+
+    <div id="main-content">
+        <img src="fotograf.jpg" alt="Biz" class="profile-pic">
+        <h1>İyi ki Doğdun Aşkımmm</h1>
+        <p class="message">Seni çoook seviyorum.<br></p>
+        <p class="signature">Nice bizli senelere❤❤...</p>
+        <button id="cake-trigger-btn">🎂 Pasta ve Dilek İçin Tıkla</button>
+    </div>
+
+    <div id="cake-scene">
+        <div class="cake-3d">
+            <div class="plate"></div>
+            <div class="drips">
+                <div class="drip d1"></div><div class="drip d2"></div><div class="drip d3"></div>
+                <div class="drip d4"></div><div class="drip d5"></div><div class="drip d6"></div>
+            </div>
+            <div class="candles-container">
+                <div class="candle-real"><div class="flame-real"></div></div>
+                <div class="candle-real"><div class="flame-real"></div></div>
+                <div class="candle-real"><div class="flame-real"></div></div>
+                <div class="candle-real"><div class="flame-real"></div></div>
+                <div class="candle-real"><div class="flame-real"></div></div>
+            </div>
+        </div>
+        <p id="cake-instructions">Dileğini tut ve mikrofona güçlüce üfle 🌬️</p>
+        <h2 id="success-message"><br>Dileğin kabul olsunnn!</h2>
+    </div>
+
+    <script>
+        const authScreen = document.getElementById('auth-screen');
+        const authInput = document.getElementById('auth-input');
+        const authBtn = document.getElementById('auth-btn');
+        const errorMsg = document.getElementById('error-msg');
+        const puzzleScreen = document.getElementById('puzzle-screen');
+        const partySound = document.getElementById('party-sound');
+
+        authBtn.onclick = () => {
+            const answer = authInput.value.trim().toLowerCase();
+            const allowedNames = ["ayşe", "ayşe berra", "ayşe berra ayvaz", "berra", "berra ayvaz"];
+            if (allowedNames.includes(answer)) {
+                authScreen.style.opacity = '0';
+                setTimeout(() => {
+                    authScreen.style.display = 'none';
+                    puzzleScreen.style.display = 'flex';
+                    setTimeout(() => puzzleScreen.style.opacity = '1', 50);
+                }, 1000);
+            } else {
+                errorMsg.style.opacity = '1';
+                setTimeout(() => errorMsg.style.opacity = '0', 2000);
+            }
+        };
+
+        const board = document.getElementById('puzzle-board');
+        const mainContent = document.getElementById('main-content');
+        const effectsContainer = document.getElementById('effects-container');
+        let piecesOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        let pieceElements = [];
+        let selectedIndex = null;
+        piecesOrder.sort(() => Math.random() - 0.5);
+
+        function initBoard() {
+            for (let i = 0; i < 9; i++) {
+                const piece = document.createElement('div');
+                piece.classList.add('puzzle-piece');
+                piece.style.backgroundPosition = `${(i % 3) * -100}px ${Math.floor(i / 3) * -100}px`;
+                pieceElements[i] = piece;
+                board.appendChild(piece);
+            }
+            updatePositions();
+        }
+        function updatePositions() {
+            piecesOrder.forEach((originalId, gridIndex) => {
+                const piece = pieceElements[originalId];
+                piece.style.left = `${(gridIndex % 3) * 102}px`;
+                piece.style.top = `${Math.floor(gridIndex / 3) * 102}px`;
+                piece.onclick = () => handlePieceClick(gridIndex);
+            });
+        }
+        function handlePieceClick(gridIndex) {
+            if (selectedIndex === null) {
+                selectedIndex = gridIndex;
+                pieceElements[piecesOrder[selectedIndex]].classList.add('selected');
+            } else {
+                if (selectedIndex === gridIndex) {
+                    pieceElements[piecesOrder[selectedIndex]].classList.remove('selected'); selectedIndex = null; return;
+                }
+                pieceElements[piecesOrder[selectedIndex]].classList.remove('selected');
+                let temp = piecesOrder[selectedIndex]; piecesOrder[selectedIndex] = piecesOrder[gridIndex]; piecesOrder[gridIndex] = temp;
+                selectedIndex = null; updatePositions(); setTimeout(checkWin, 350);
+            }
+        }
+        function checkWin() { if (piecesOrder.every((val, index) => val === index)) triggerSurprise(); }
+
+        function triggerSurprise() {
+            partySound.play().catch(() => {});
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            puzzleScreen.style.opacity = '0';
+            setTimeout(() => {
+                puzzleScreen.style.display = 'none';
+                document.body.classList.add('party-mode');
+                mainContent.style.visibility = 'visible'; mainContent.style.opacity = '1';
+                startConfetti(); setInterval(createHeart, 800);
+            }, 1000);
+        }
+
+        // --- PASTA SAHNESİ VE GELİŞMİŞ MİKROFON MANTIĞI ---
+        const cakeTriggerBtn = document.getElementById('cake-trigger-btn');
+        const cakeScene = document.getElementById('cake-scene');
+        const cakeInstructions = document.getElementById('cake-instructions');
+        const successMessage = document.getElementById('success-message');
+        const flames = document.querySelectorAll('.flame-real'); 
+
+        cakeTriggerBtn.addEventListener("click", async function () {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+    audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+    } 
+});
+
+        // Önce izin alındı, şimdi sahneyi değiştiriyoruz
+        mainContent.style.display = "none";
+        cakeScene.style.display = "flex";
+        cakeScene.style.opacity = "1";
+
+        await startAdvancedMicCheck(stream);
+
+    } catch (err) {
+        alert("Mikrofon izni verilmedi.");
+        console.error(err);
+    }
+});
+
+        function startMicAnalysis() {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const context = new AudioContext();
+            if (context.state === 'suspended') context.resume();
+
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                const microphone = context.createMediaStreamSource(stream);
+                const analyser = context.createAnalyser();
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                let isBlownOut = false;
+
+                function checkBlowPhysics() {
+                    if (isBlownOut) return; 
+
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    let average = sum / dataArray.length;
+
+                    // Rüzgar şiddetini hesapla (Hafif üflemelerde yavaş yatsın diye 0.8 ile çarptık)
+                    let windForce = Math.min(average * 0.8, 75); 
+
+                    flames.forEach(flame => {
+                        flame.style.setProperty('--wind-force', windForce);
+                    });
+
+                    // SÖNME EŞİĞİ 110: Artık daha kuvvetli ve net üflenmesi gerekiyor
+                    if (average > 1) { 
+                        isBlownOut = true;
+                        flames.forEach(flame => flame.classList.add('blown-out')); 
+                        cakeInstructions.style.display = 'none';
+                        successMessage.style.display = 'block';
+                        if (navigator.vibrate) navigator.vibrate(1000); 
+                        stream.getTracks().forEach(track => track.stop()); 
+                    } else {
+                        requestAnimationFrame(checkBlowPhysics);
+                    }
+                }
+                checkBlowPhysics();
+            }).catch(() => {
+                cakeInstructions.innerHTML = "Mikrofon çalışmadı. Mumların üzerine dokun! 🕯️";
+                flames.forEach(flame => {
+                    flame.onclick = () => {
+                        flames.forEach(f => f.classList.add('blown-out'));
+                        cakeInstructions.style.display = 'none';
+                        successMessage.style.display = 'block';
+                    };
+                });
+            });
+        }
+
+        const colors = ['#d81b60', '#ff4081', '#f48fb1', '#ffb74d', '#4fc3f7'];
+        function startConfetti() { for (let i = 0; i < 100; i++) createConfettiPiece(); }
+        function createConfettiPiece() {
+            const confetti = document.createElement('div'); confetti.classList.add('shape'); confetti.style.width = '8px'; confetti.style.height = '8px'; confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)]; confetti.style.left = '50%'; confetti.style.top = '50%'; effectsContainer.appendChild(confetti); const angle = Math.random() * Math.PI * 2, velocity = 150 + Math.random() * 200; confetti.animate([{ transform: `translate(-50%, -50%)`, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(angle) * velocity}px), calc(-50% + ${Math.sin(angle) * velocity}px))`, opacity: 0 }], { duration: 2000, fill: 'forwards' }); setTimeout(() => confetti.remove(), 2000);
+        }
+        function createHeart() {
+            const heart = document.createElement('div'); heart.classList.add('shape'); heart.innerHTML = '❤️'; heart.style.left = Math.random() * 100 + 'vw'; heart.style.top = '100vh'; effectsContainer.appendChild(heart); heart.animate([{ transform: `translateY(0)`, opacity: 1 }, { transform: `translateY(-120vh)`, opacity: 0 }], { duration: 4000, fill: 'forwards' }); setTimeout(() => heart.remove(), 4000);
+        }
+        initBoard();
+	async function startAdvancedMicCheck(stream) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const context = new AudioContext();
+
+    if (context.state === "suspended") {
+        await context.resume();
+    }
+
+    const microphone = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    microphone.connect(analyser);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    const flames = document.querySelectorAll('.flame-real');
+    let isBlownOut = false;
+
+    function checkBlow() {
+    if (isBlownOut) return;
+    analyser.getByteFrequencyData(dataArray);
+
+    // DEĞİŞEN KISIM BURASI: Ortalama yerine en yüksek sesi buluyoruz
+    let maxVolume = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+        if (dataArray[i] > maxVolume) {
+            maxVolume = dataArray[i];
+        }
+    }
+
+    // Alevlerin sallanma efektini maxVolume'a göre yapıyoruz (Telefonda daha tepkisel olur)
+    flames.forEach(flame => {
+        flame.style.setProperty('--wind-force', Math.min(maxVolume * 0.3, 70));
+    });
+
+    // Üfleme eşiği: Telefonda 80-90 arası çok daha iyi sonuç verir.
+    // Eğer çok kolay sönüyorsa 90 yap, çok zor sönüyorsa 70'e çek.
+    if (maxVolume > 250) { 
+        isBlownOut = true;
+        flames.forEach(flame => flame.classList.add('blown-out'));
+        document.getElementById('cake-instructions').style.display = 'none';
+        document.getElementById('success-message').style.display = 'block';
+        
+        // Konfeti patlamasını da buraya ekleyebilirsin
+        if(typeof startConfetti === "function") startConfetti(); 
+
+        stream.getTracks().forEach(track => track.stop());
+    } else {
+        requestAnimationFrame(checkBlow);
+    }
+}
+checkBlow();
+}
+    </script>
+</body>
+</html>
